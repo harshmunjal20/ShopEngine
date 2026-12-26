@@ -6,7 +6,7 @@ export const useCartStore = create((set, get) => ({
    cart : [],
    coupon : null,
    total : 0,
-   subtotal : 0 ,// with coupon amount
+   subTotal : 0,
    isCouponApplied : false,
 
    getMyCoupon : async() => {
@@ -42,10 +42,11 @@ export const useCartStore = create((set, get) => ({
          const res = await axios.get(`api/cart`); 
          set({cart : res.data});
          get().calculateTotals();
+         return true;
       }
       catch (error) {
-         set({cart : []});
-         toast.error(error.response.data.message || 'An error occured');
+         toast.error(error.response?.data?.message || 'Unable to load your cart');
+         return false;
       }
    }, // it's gonna give us all the different items in the cart by calling at the api endpoint
 
@@ -56,40 +57,28 @@ export const useCartStore = create((set, get) => ({
    },
    // remove the coupon , delete the cart, reset the total amount
    clearCart : async () => {
-      set({cart : [], total : 0, subtotal : 0, coupon : null, isCouponApplied : false})
+      set({cart : [], total : 0, subTotal : 0, coupon : null, isCouponApplied : false})
    },
 
    updateQuantity : async (productId, quantity) => {
-      if (quantity === 0) {
-         get().removeFromCart(productId);
-         return;
+      try {
+         await axios.put(`api/cart/${productId}`, { quantity });
+         await get().getCartItems();
+      } catch (error) {
+         toast.error(error.response?.data?.message || 'Unable to update your cart');
+         if (error.response?.status === 409) await get().getCartItems();
       }
-
-      await axios.put(`api/cart/${productId}`, {quantity} );
-      set((prevState) => ({
-         cart : prevState.cart.map((item) => (item._id === productId) ? {...item, quantity} : item)
-      }));
-
-      get().calculateTotals();
    },
 
    addToCart : async (product) => {
       try {
          await axios.post(`api/cart`, {productId : product._id});
+         await get().getCartItems();
          toast.success('Product added to cart');
-
-         set((prevState) => {
-            const existingItem = prevState.cart.find((item) => item._id === product._id);
-            const newCart = existingItem ? (
-               prevState.cart.map((item) => (item._id === product._id ? {...item, quantity : item.quantity + 1} : item))
-            ) : [...prevState.cart, {...product, quantity : 1}];
-            return {cart : newCart};
-         });
-
-         get().calculateTotals(); // firstly update the ui then calculate the total :)
       }
       catch (error) {
-         toast.error(error?.response?.data.message || "An error occured");
+         toast.error(error.response?.data?.message || 'Unable to add this product');
+         if (error.response?.status === 409) await get().getCartItems();
       }
    },
 

@@ -213,10 +213,19 @@ POST /api/coupons/apply
 
 * Wishlist Functionality
 * Product Reviews & Ratings
-* Inventory Management
 * Email Notifications
 * AI-Based Product Recommendations
 * Multi-Vendor Support
+
+## Checkout fulfillment and local services
+
+Set `STRIPE_WEBHOOK_SECRET` to the signing secret for `POST /api/payments/webhook`. Subscribe to `checkout.session.completed` and `checkout.session.async_payment_succeeded` in Stripe. For local testing, use Stripe test credentials and run `stripe listen --forward-to localhost:5000/api/payments/webhook`, then use the signing secret it prints.
+
+Paid Stripe sessions enter a MongoDB-backed fulfillment Saga keyed by Checkout Session ID. An order progresses from `queued` to `stock_reserved` to `confirmed`. Stock allocation and its reservation record commit together. Confirmation consumes the coupon and commits the order in its own transaction. If the coupon was already used, the order enters `release_pending` and a compensating transaction restores only the stock that order reserved. If there was a payment, the worker then requests an idempotent full refund. Orders in `refund_review` require operator follow-up in Stripe. Each transaction checks the previous order state, so a worker can resume after a restart without repeating a committed stock change. Existing products remain untracked until an admin sets stock from the product list.
+
+MongoDB must run as a replica set. With the app environment variables in a root `.env`, run `docker compose up --build` to start the app, a local MongoDB replica set, Redis, and Prometheus. For this setup, use `CLIENT_URL=http://localhost:5000`. The Compose file supplies the MongoDB and Redis URLs. Prometheus runs at `http://localhost:19090` and scrapes the app's `/metrics` endpoint. The app exposes that endpoint only when `ENABLE_METRICS=true`.
+
+To verify fulfillment in Stripe test mode, complete a purchase with stock available, then complete two separate checkouts against the last unit. Check that only one of those orders is confirmed, the other is refunded, and stock remains at zero. Replay a completed event and check that the session still has one order and stock stays the same. For throughput comparisons, use the same cart, database, concurrency, run duration, and count of confirmed orders per second on each revision.
 
 ## 🤝 Contributing
 

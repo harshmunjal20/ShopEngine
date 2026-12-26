@@ -1,111 +1,102 @@
-import {CheckCircle, ArrowRight, HandHeart} from 'lucide-react';
-import {Link} from 'react-router-dom';
-import {useState, useEffect } from 'react';
-import axios from '../lib/axios.js';
-import {useCartStore} from '../stores/useCartStore.js';
-import LoadingSpinner from '../Components/LoadingSpinner';
+import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { CircleCheck } from 'lucide-react';
 import Confetti from 'react-confetti';
+import axios from '../lib/axios.js';
+import { useCartStore } from '../stores/useCartStore.js';
 
+const messages = {
+   awaiting_payment: 'Waiting for payment confirmation.',
+   queued: 'Payment received. Your order is being processed.',
+   refund_pending: 'We could not fulfill your order. Your refund is being processed.',
+   refunded: 'We could not fulfill your order. Your payment was refunded.',
+   refund_review: 'Your refund needs review. Contact support with your order number.',
+   cancelled: 'We could not fulfill your order.',
+};
 
-const PurchaseSuccessPage = () => {
-   const [isProcessing, setIsProcessing] = useState(true);
-   const {clearCart} = useCartStore();
+export default function PurchaseSuccessPage() {
+   const [order, setOrder] = useState(null);
    const [error, setError] = useState(null);
-
+   const [celebrating, setCelebrating] = useState(false);
+   const clearCart = useCartStore((state) => state.clearCart);
 
    useEffect(() => {
-      const handleCheckoutSuccess = async (sessionId) => {
-         try {
-            await axios.post(`api/payments/checkout-success`, {sessionId});
-            clearCart();
-         }
-         catch (error) {
-            console.log(error);
-         }
-         finally {
-            setIsProcessing(false);
-         }
-      }
-
       const sessionId = new URLSearchParams(window.location.search).get('session_id');
-      if (sessionId) {
-         handleCheckoutSuccess(sessionId);
-      }
-      else {
-         setIsProcessing(false);
-         setError("No session id found in the URL");
-      }
-      
-   },[clearCart]);
+      const controller = new AbortController();
+      let timer;
 
-   if (isProcessing) {
-      return (
-         <LoadingSpinner/>
-      )
-   }
+      async function checkOrder() {
+         if (!sessionId) {
+            setError('The checkout session was missing.');
+            return;
+         }
+         try {
+            const { data } = await axios.post('api/payments/checkout-success', { sessionId }, {
+               signal: controller.signal,
+            });
+            if (controller.signal.aborted) return;
+            setOrder(data);
+            if (data.status === 'confirmed') {
+               clearCart();
+               if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                  let alreadyCelebrated = false;
+                  try {
+                     const key = `shopengine:celebrated:${data.orderId}`;
+                     alreadyCelebrated = sessionStorage.getItem(key) === '1';
+                     if (!alreadyCelebrated) sessionStorage.setItem(key, '1');
+                  } catch {
+                     // A session with storage disabled can still show the celebration.
+                  }
+                  if (!alreadyCelebrated) setCelebrating(true);
+               }
+            }
+            if (['awaiting_payment', 'queued', 'refund_pending'].includes(data.status)) {
+               timer = setTimeout(checkOrder, 2500);
+            }
+         } catch {
+            if (!controller.signal.aborted) setError('Order status is unavailable. Reload to check again.');
+         }
+      }
 
-   if (error) {
-      return `Error : ${error}`;
-   }
+      void checkOrder();
+      return () => {
+         controller.abort();
+         clearTimeout(timer);
+      };
+   }, [clearCart]);
+
+   const confirmed = order?.status === 'confirmed';
 
    return (
-      <div className='h-screen flex items-center justify-center px-4'>
-
-         {/* Confetti => recycle = false means that the confetti falls once and stops*/}
-         <Confetti 
-            width = {window.innerWidth}
-            height= {window.innerHeight}
-            gravity = {0.1}
-            style = {{zIndex : 99}}
-            numberOfPieces={700}
-            recycle={false}
-         /> 
-
-         <div className='max-w-md w-full bg-gray-800 rounded-lg shadow-xl overflow-hidden relative z-10'>
-            <div className='p-6 sm:p-8'>
-               <div className='flex justify-center'>
-                  <CheckCircle className='text-emerald-400 w-16 h-16 mb-4'/>
+      <main className='flex min-h-screen items-center justify-center px-4'>
+         {celebrating && confirmed && (
+            <div aria-hidden='true' className='pointer-events-none fixed inset-0 z-50 overflow-hidden motion-reduce:hidden'>
+               <Confetti
+                  numberOfPieces={160}
+                  recycle={false}
+                  colors={['#34d399', '#6ee7b7', '#fbbf24', '#60a5fa', '#f9a8d4']}
+                  onConfettiComplete={() => setCelebrating(false)}
+               />
+            </div>
+         )}
+         <div className='w-full max-w-md space-y-4 rounded-lg bg-gray-800 p-8 text-center'>
+            {confirmed && (
+               <div className='mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-400'>
+                  <CircleCheck aria-hidden='true' className='size-9' />
                </div>
-               <h1 className='text-2xl sm:text-3xl font-bold text-center text-emerald-400 mb-2'>
-                  Purchase Successful!
-               </h1>
-
-               <p className='text-gray-300 text-center mb-2'>
-                  Thank you for the order. {"We're"} processing it now. 
-               </p>
-
-               <p className='text-emerald-400 text-center text-sm mb-6'>
-                  Check your email for order details and updates.
-               </p> 
-
-               <div className='bg-gray-700 rounded-lg p-4 mb-6'>
-                  <div className='flex items-center justify-between mb-2'>
-                     <span className='text-sm text-gray-400'>Order Number</span>
-                     <span className='text-sm font-semibold text-emerald-400'>#12345</span>
-                  </div>
-                  
-                  <div className='flex items-center justify-between'>
-                     <span className='text-sm text-gray-400'>Estimated Delivery</span>
-                     <span className='text-sm font-semibold text-emerald-400'>3-5 business days</span>
-                  </div>
-               </div>
-
-               <div className='space-y-4'>
-                  <button className='w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 flex items-center justify-center'>
-                     <HandHeart className='mr-2' size={18}/>
-                     Thanks for trusting us!
-                  </button>
-
-                  <Link to ='/' className='w-full bg-gray-700 hover:bg-gray-600 text-emerald-400 font-bold py-2 px-4 rounded-lg transition duration-300 flex items-center justify-center'>
-                     Continue Shopping
-                     <ArrowRight className='ml-2' size={18}/>
-                  </Link>
-               </div>
-
+            )}
+            <h1 className='text-2xl font-bold text-emerald-400'>
+               {confirmed ? 'Order confirmed' : 'Order status'}
+            </h1>
+            <p role='status' className='text-gray-300'>
+               {error ?? messages[order?.status] ?? (order ? 'Thank you for your purchase.' : 'Checking your order…')}
+            </p>
+            {order?.orderId && <p className='text-sm text-gray-400'>Order {order.orderId}</p>}
+            <div className='flex flex-wrap justify-center gap-x-4 gap-y-2 text-emerald-400'>
+               {confirmed && <Link to='/account' className='hover:underline'>View orders</Link>}
+               <Link to='/' className='hover:underline'>Continue shopping</Link>
             </div>
          </div>
-      </div>
-   )
+      </main>
+   );
 }
-
-export default PurchaseSuccessPage;

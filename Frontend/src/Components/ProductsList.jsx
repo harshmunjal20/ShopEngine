@@ -3,7 +3,7 @@ import {Trash, Star} from 'lucide-react';
 import {useProductStore} from '../stores/useProductStore.js';
 
 const ProductsList = () => {
-   const {deleteProduct, toggleFeaturedProduct, products} = useProductStore();
+   const {deleteProduct, toggleFeaturedProduct, updateStock, products} = useProductStore();
    // major optimisation => we have to use useEffect in the admin page because using it here will lead to the loading state and delays and empty products array => you can see by console.log(products) and using the useEffect here
    return (
       <motion.div
@@ -26,6 +26,9 @@ const ProductsList = () => {
 
                   <th scope='col' className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'>
                      Category
+                  </th>
+                  <th scope='col' className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'>
+                     Stock
                   </th>
 
                   <th scope='col' className='px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider'>
@@ -61,6 +64,18 @@ const ProductsList = () => {
 							   </td>
                         <td className='px-6 py-4 whitespace-nowrap'>
                            <div className='text-sm text-gray-300'>{product.category}</div>
+                        </td>
+                        <td className='px-6 py-4'>
+                           <form className='flex items-center gap-2' key={product.stock ?? 'untracked'} onSubmit={(event) => {
+                              event.preventDefault();
+                              const stock = Number(new FormData(event.currentTarget).get('stock'));
+                              void updateStock(product, stock);
+                           }}>
+                              <input type='number' name='stock' min='0' step='1' required
+                                 aria-label={`Stock for ${product.name}`} defaultValue={product.stock ?? ''}
+                                 placeholder='Untracked' className='w-24 rounded bg-gray-900 px-2 py-1 text-white' />
+                              <button type='submit' className='text-sm text-emerald-400'>Save</button>
+                           </form>
                         </td>
                         <td className='px-6 py-4 whitespace-nowrap'>
                            <button

@@ -6,6 +6,7 @@ import CategoryPage from './pages/CategoryPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import PurchaseSuccessPage from './pages/PurchaseSuccessPage.jsx';
 import PurchaseCancelPage from './pages/PurchaseCancelPage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
 
 import {Navigate, Routes, Route} from 'react-router-dom';
 import NavBar from './Components/NavBar.jsx';
@@ -49,6 +50,7 @@ function App() {
           {/* : category means dynamic value , => jackets, glasses, shoes*/}
           <Route path ='/category/:category' element = {<CategoryPage/>}/>
           <Route path = '/cart' element = {user ? <CartPage/> : <Navigate to = '/login'/>}/>
+          <Route path='/account' element={user ? <AccountPage key={user._id} email={user.email}/> : <Navigate to='/login' replace/>}/>
           <Route path = '/purchase-success' element = {user ? <PurchaseSuccessPage/> : <Navigate to = '/login'/>}/>
           <Route path = '/purchase-cancel' element = {user ? <PurchaseCancelPage/> : <Navigate to = '/login'/> } />
         </Routes>

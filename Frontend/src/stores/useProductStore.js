@@ -8,6 +8,21 @@ export const useProductStore = create((set, get) => ({
    loading : false ,
    setProducts : (products) => set({products}),
 
+   updateStock: async (product, stock) => {
+      try {
+         const { data } = await axios.patch(`api/products/${product._id}/stock`, {
+            stock, previousStock: product.stock ?? null,
+         });
+         set((state) => ({
+            products: state.products.map((item) => item._id === data._id ? data : item),
+         }));
+         toast.success('Stock updated');
+      } catch (error) {
+         toast.error(error.response?.data?.message ?? 'Unable to update stock');
+         if (error.response?.status === 409) await get().fetchAllProducts();
+      }
+   },
+
    createProduct : async (productData) => {
       set({loading : true});
 

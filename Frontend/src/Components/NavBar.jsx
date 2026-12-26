@@ -1,4 +1,4 @@
-import {ShoppingCart , UserPlus, LogIn, LogOut, Lock} from 'lucide-react'; // lucide-react
+import {ShoppingCart , UserPlus, LogIn, LogOut, Lock, UserRound} from 'lucide-react'; // lucide-react
 import {Link} from 'react-router-dom';  // what link does is that unlike <a> which loads the whole page but Link updates 
 import {useCartStore} from '../stores/useCartStore.js';
 // only the ui (spa behaviour) => single opage application
@@ -45,6 +45,12 @@ const NavBar = () => {
                                 {cart.length > 0 && <span className = 'absolute -top-2 -left-2 bg-emerald 500 text-white rounded-full px-2 py-0.5  text-xs group-hover:bg-emerald-400 transition duration-300 ease-in-out'>
                                     {cart.length}
                                 </span>}
+                            </Link>
+                        )}
+                        {user && (
+                            <Link to='/account' className='flex items-center gap-1.5 text-gray-300 hover:text-emerald-400'>
+                                <UserRound size={20} aria-hidden='true'/>
+                                Account
                             </Link>
                         )}
                         {isAdmin && (

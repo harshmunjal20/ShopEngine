@@ -35,6 +35,7 @@ const userSchema = new mongoose.Schema({
                 type : Number,
                 default : 1
             },
+            name: String,
             product : {
                 type : mongoose.Schema.Types.ObjectId, // they are going to store the id's of the products of the cart
                 ref : 'Product' //

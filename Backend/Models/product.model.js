@@ -22,6 +22,7 @@ const productSchema = new mongoose.Schema({
         type : String, 
         required : true
     },
+    stock: { type: Number, min: 0, validate: Number.isSafeInteger },
     isFeatured : {
         type : Boolean,
         required : false // by default , product is not featured and admin can change this

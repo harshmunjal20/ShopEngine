@@ -1,5 +1,6 @@
 import {useCartStore} from '../stores/useCartStore.js';
 import {motion} from 'framer-motion';
+import {useEffect} from 'react';
 import CartItem from '../Components/CartItem.jsx';
 import EmptyCartUI from '../Components/EmptyCartUI.jsx';
 import PeopleAlsoBought from '../Components/PeopleAlsoBought.jsx';
@@ -7,7 +8,10 @@ import OrderSummary from '../Components/OrderSummary.jsx';
 import GiftCouponCard  from '../Components/GiftCouponCard.jsx';
 
 const CartPage = () => {
-   const {cart} = useCartStore();
+   const {cart, getCartItems} = useCartStore();
+   useEffect(() => {
+      void getCartItems();
+   }, [getCartItems]);
    return (
       <div className='py-8 md:py-16'>
          <div className='mx-auto max-w-screen-xl px-4 2xl:px-0'> {/* 2xl : px-0 means that it will be 0px on extra large screens */}

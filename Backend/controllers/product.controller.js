@@ -13,12 +13,34 @@ export const getAllProducts = async (req, res) => {
     }
 };  
 
+export async function updateStock(req, res) {
+    const { stock, previousStock } = req.body;
+    if (!Number.isSafeInteger(stock) || stock < 0 ||
+        (previousStock !== null && (!Number.isSafeInteger(previousStock) || previousStock < 0))) {
+        return res.status(400).json({ message: 'Stock must be a non-negative integer' });
+    }
+    const product = await Product.findOneAndUpdate(
+        { _id: req.params.id, stock: previousStock },
+        { $set: { stock } },
+        { new: true, runValidators: true },
+    );
+    if (!product) return res.status(409).json({ message: 'Stock changed. Reload the product list and try again.' });
+    res.json(product);
+}
+
 export const getFeaturedProducts = async (req, res) => {
     try {
         let featuredProducts = await redis.get("featured_products");
 
         if (featuredProducts) {
-            return res.json({products : JSON.parse(featuredProducts)}); // parsing is done because redis stores the data in string format and we have to use it in json format which is good for performance
+            const cached = JSON.parse(featuredProducts);
+            const current = await Product.find({ _id: { $in: cached.map((product) => product._id) } })
+                .select('stock').lean();
+            const stockById = new Map(current.map((product) => [String(product._id), product.stock]));
+            return res.json({
+                products: cached.filter((product) => stockById.has(product._id))
+                    .map((product) => ({ ...product, stock: stockById.get(product._id) })),
+            });
         }
 
         // if not in redis , fetch it from mongoDB
@@ -109,7 +131,8 @@ export const getRecommendedProducts = async (req, res) => {
                     name : 1,
                     description : 1,
                     image : 1,
-                    price : 1
+                    price : 1,
+                    stock : 1
                 }
             } // project field is used to select the fields that we want to return
         ]); // sample will return random products from the database

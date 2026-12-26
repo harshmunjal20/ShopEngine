@@ -1,0 +1,43 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      PORT: "5000"
+      MONGO_URL: mongodb://mongo:27017/shopengine?replicaSet=rs0
+      UPSTASH_REDIS_URL: redis://redis:6379
+      ENABLE_METRICS: "true"
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  mongo:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { if (db.hello().isWritablePrimary) quit(0); rs.status(); } catch (e) { if (e.codeName === 'NotYetInitialized') rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}); }; quit(1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-19090}:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+volumes:
+  mongo-data:
+  prometheus-data:

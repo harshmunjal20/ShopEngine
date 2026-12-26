@@ -6,6 +6,7 @@ import { useCartStore } from '../stores/useCartStore.js';
 const ProductCard = ({product}) => {
    const {addToCart} = useCartStore();
    const {user} = useUserStore();
+   const outOfStock = product.stock === 0;
 
    const handleAddToCart = () => {
       if (!user) {
@@ -21,8 +22,13 @@ const ProductCard = ({product}) => {
       <div className='flex w-full relative flex-col overflow-hidden rounded-lg border border-gray-700 shadow-lg'>
 
          <div className='relative mx-3 mt-3 flex aspect-[4/5] overflow-hidden rounded-xl transition-transform duration-300 ease-in-out hover:scale-110'>
-            <img className='object-cover w-full h-full ' src={product.image} alt='product-image'/>
+            <img className={`object-cover w-full h-full ${outOfStock ? 'grayscale' : ''}`} src={product.image} alt={product.name}/>
             <div className='absolute inset-0 bg-black bg-opacity-20'/>
+            {outOfStock && (
+               <span className='absolute left-3 top-3 rounded-md bg-gray-950 px-2.5 py-1 text-xs font-semibold text-white'>
+                  Out of stock
+               </span>
+            )}
          </div>
 
          <div className='mt-4 px-5 pb-5'>
@@ -33,10 +39,10 @@ const ProductCard = ({product}) => {
                </p>
             </div>
             {/* button to be able to add to cart*/}
-            <button className='flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300 '
+            <button disabled={outOfStock} className='flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50'
             onClick={handleAddToCart}>
                <ShoppingCart size={22} className='mr-2'/>
-               Add to cart
+               {outOfStock ? 'Out of stock' : 'Add to cart'}
             </button>
          </div>
       </div>

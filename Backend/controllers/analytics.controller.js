@@ -2,6 +2,8 @@ import Product from '../Models/product.model.js';
 import User from '../Models/user.model.js';
 import Order from '../Models/order.model.js';
 
+const confirmedOrders = { $or: [{ status: 'confirmed' }, { status: { $exists: false } }] };
+
 export const getAnalytics = async (req, res) => {
     try {
         const analyticsData = await getAnalyticsData(); // analytics data will have user, products, sales, revenue
@@ -25,6 +27,7 @@ async function getAnalyticsData() {
     const totalProducts = await Product.countDocuments();
 
     const salesData = await Order.aggregate([
+        { $match: confirmedOrders },
         // firstly grouping the data which we will get
         {
             $group : {
@@ -51,6 +54,7 @@ async function getDailySalesData(startDate, endDate) {
         const dailySalesData = await Order.aggregate([
             {
                 $match : {
+                    ...confirmedOrders,
                     createdAt : {
                         $gte : startDate,
                         $lte : endDate
